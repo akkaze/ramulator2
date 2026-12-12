@@ -243,6 +243,21 @@ if stats:
     print(f"Row conflicts:         {ctrl_stats['row_conflicts']}")
 ```
 
+For cycle-driven external simulators, use the public `InteractiveMemory` API with
+an `External` frontend. Requests carry caller-defined integer IDs that are returned
+by completion callbacks:
+
+```python
+external = ramulator.frontend.External(clock_ratio=1)
+memory = ramulator.InteractiveMemory(external, mem)
+
+accepted = memory.send(request_id=17, address=0, is_write=False, size_bytes=64)
+memory.tick()  # Advance one DRAM cycle.
+completed_ids = memory.take_completions()
+assert memory.tck_ns() > 0
+memory.finalize()
+```
+
 There are two top-level components in Ramulator 2.1:
 
 - `frontend`

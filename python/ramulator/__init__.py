@@ -23,6 +23,7 @@ from ramulator import translation
 
 # Hand-written integration modules
 from ramulator import gem5
+from ramulator.interactive import InteractiveMemory
 
 
 class Simulation:
@@ -62,4 +63,4 @@ class Simulation:
         return self._sim.get_stats_yaml()
 
 
-__all__ = ['dram', 'addr_mapper', 'channel_mapper', 'controller', 'controller_plugin', 'frontend', 'memory_system', 'refresh_manager', 'row_policy', 'scheduler', 'translation', 'gem5', 'Simulation']
+__all__ = ['dram', 'addr_mapper', 'channel_mapper', 'controller', 'controller_plugin', 'frontend', 'memory_system', 'refresh_manager', 'row_policy', 'scheduler', 'translation', 'gem5', 'InteractiveMemory', 'Simulation']

@@ -381,7 +381,7 @@ def generate_top_level_init(config_keys):
     # DRAM is special — not an interface, has its own init generation
     import_lines.insert(0, "from ramulator import dram")
 
-    all_names = ["dram"] + sorted(config_keys) + ["gem5", "Simulation"]
+    all_names = ["dram"] + sorted(config_keys) + ["gem5", "InteractiveMemory", "Simulation"]
 
     return f"""\
 ###############################################################################
@@ -399,6 +399,7 @@ from ramulator.components import Component
 
 # Hand-written integration modules
 from ramulator import gem5
+from ramulator.interactive import InteractiveMemory
 
 
 class Simulation:

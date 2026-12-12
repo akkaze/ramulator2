@@ -1,9 +1,11 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
 
 #include <memory>
 #include <sstream>
 #include <stdexcept>
+#include <vector>
 
 #include "ramulator/base/factory.h"
 #include "ramulator/frontend/i_frontend.h"
@@ -95,6 +97,79 @@ class Simulation {
   }
 };
 
+// ---- Interactive memory wrapper for cycle-driven simulators ----
+
+class InteractiveMemory {
+  std::unique_ptr<IFrontEnd> m_frontend;
+  std::unique_ptr<IMemorySystem> m_memory_system;
+  std::vector<int> m_completed;
+  bool m_finalized = false;
+
+  void update_stats() {
+    m_frontend->update_stats_recursive();
+    m_memory_system->update_stats_recursive();
+  }
+
+ public:
+  explicit InteractiveMemory(nb::dict config) {
+    ConfigNode cfg = py_to_confignode(config);
+    m_frontend.reset(Factory::create_frontend(cfg));
+    m_memory_system.reset(Factory::create_memory_system(cfg));
+    m_frontend->connect_memory_system(m_memory_system.get());
+    m_memory_system->connect_frontend(m_frontend.get());
+  }
+
+  InteractiveMemory(const InteractiveMemory&) = delete;
+  InteractiveMemory& operator=(const InteractiveMemory&) = delete;
+
+  ~InteractiveMemory() noexcept {
+    try {
+      finalize();
+    } catch (...) {
+    }
+  }
+
+  bool send(int request_id, Addr_t addr, bool is_write, int size_bytes) {
+    int type = is_write ? Request::Type::Write : Request::Type::Read;
+    return m_frontend->receive_external_requests(
+        type, addr, 0,
+        [this, request_id](Request&) { m_completed.push_back(request_id); }, size_bytes);
+  }
+
+  void tick() { m_memory_system->tick(); }
+
+  std::vector<int> take_completions() {
+    std::vector<int> result;
+    result.swap(m_completed);
+    return result;
+  }
+
+  double tck_ns() { return m_memory_system->get_tCK(); }
+
+  void finalize() {
+    if (m_finalized) return;
+    m_frontend->finalize();
+    m_memory_system->finalize();
+    m_finalized = true;
+  }
+
+  nb::dict get_stats() {
+    update_stats();
+    ConfigNode::Map root;
+    root["frontend"] = m_frontend->collect_stats();
+    root["memory_system"] = m_memory_system->collect_stats();
+    return nb::cast<nb::dict>(confignode_to_py(ConfigNode(std::move(root))));
+  }
+
+  std::string get_stats_yaml() {
+    update_stats();
+    std::ostringstream ss;
+    m_frontend->print_stats(ss);
+    m_memory_system->print_stats(ss);
+    return ss.str();
+  }
+};
+
 // ---- nanobind module ----
 
 NB_MODULE(_ramulator, m) {
@@ -106,4 +181,16 @@ NB_MODULE(_ramulator, m) {
       .def("finalize", &Simulation::finalize, "Finalize the simulation and flush final outputs.")
       .def("get_stats", &Simulation::get_stats, "Update derived stats and return them as a dict.")
       .def("get_stats_yaml", &Simulation::get_stats_yaml, "Update derived stats and return them as a YAML string.");
+
+  nb::class_<InteractiveMemory>(m, "InteractiveMemory")
+      .def(nb::init<nb::dict>(), nb::arg("config"), "Create an interactive frontend and memory system.")
+      .def("send", &InteractiveMemory::send, nb::arg("request_id"), nb::arg("addr"),
+           nb::arg("is_write"), nb::arg("size_bytes"), "Try to enqueue a memory request.")
+      .def("tick", &InteractiveMemory::tick, "Advance the memory system by one DRAM cycle.")
+      .def("take_completions", &InteractiveMemory::take_completions,
+           "Return and clear request IDs completed since the previous call.")
+      .def("tck_ns", &InteractiveMemory::tck_ns, "Return the DRAM clock period in nanoseconds.")
+      .def("finalize", &InteractiveMemory::finalize, "Finalize the simulation.")
+      .def("get_stats", &InteractiveMemory::get_stats, "Return a nested statistics dictionary.")
+      .def("get_stats_yaml", &InteractiveMemory::get_stats_yaml, "Return YAML-formatted statistics.");
 }
