@@ -53,6 +53,9 @@ include_directories(${fmt_SOURCE_DIR}/include)
 message("Done configuring fmt.")
 
 option(RAMULATOR_PYTHON_BINDINGS "Build Python nanobind bindings" ON)
+option(RAMULATOR_PYTHON_TEST_MODULE "Build the Python test bindings" ON)
+set(RAMULATOR_PYTHON_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/python/ramulator" CACHE PATH
+  "Output directory for Python extension modules")
 if(RAMULATOR_PYTHON_BINDINGS)
   find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
 
@@ -70,9 +73,11 @@ endif()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
+set(RAMULATOR_LIBRARY_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}" CACHE PATH
+  "Output directory for the Ramulator shared library")
 add_library(ramulator SHARED)
 set_target_properties(ramulator PROPERTIES
-  LIBRARY_OUTPUT_DIRECTORY  ${PROJECT_SOURCE_DIR}
+  LIBRARY_OUTPUT_DIRECTORY "${RAMULATOR_LIBRARY_OUTPUT_DIRECTORY}"
 )
 # PUBLIC so consumers of the ramulator target get the include path transitively
 target_include_directories(ramulator PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -110,17 +115,27 @@ if(RAMULATOR_PYTHON_BINDINGS)
     add_dependencies(ramulator codegen)
   endif()
 
+  if(APPLE)
+    set(RAMULATOR_PYTHON_ORIGIN "@loader_path")
+  else()
+    set(RAMULATOR_PYTHON_ORIGIN "$ORIGIN")
+  endif()
+
   nanobind_add_module(_ramulator src/ramulator/python/bindings.cpp)
   target_link_libraries(_ramulator PRIVATE ramulator)
   target_include_directories(_ramulator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   set_target_properties(_ramulator PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python/ramulator
+    LIBRARY_OUTPUT_DIRECTORY "${RAMULATOR_PYTHON_OUTPUT_DIRECTORY}"
+    INSTALL_RPATH "${RAMULATOR_PYTHON_ORIGIN}"
+    BUILD_WITH_INSTALL_RPATH TRUE
   )
 
-  nanobind_add_module(_ramulator_test tests/utils/test_harness.cpp)
-  target_link_libraries(_ramulator_test PRIVATE ramulator)
-  target_include_directories(_ramulator_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-  set_target_properties(_ramulator_test PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python/ramulator
-  )
+  if(RAMULATOR_PYTHON_TEST_MODULE)
+    nanobind_add_module(_ramulator_test tests/utils/test_harness.cpp)
+    target_link_libraries(_ramulator_test PRIVATE ramulator)
+    target_include_directories(_ramulator_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    set_target_properties(_ramulator_test PROPERTIES
+      LIBRARY_OUTPUT_DIRECTORY "${RAMULATOR_PYTHON_OUTPUT_DIRECTORY}"
+    )
+  endif()
 endif()

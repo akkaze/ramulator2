@@ -1,0 +1,11 @@
+include CMakeLists.txt LICENSE README.md
+recursive-include src *.cpp *.h *.hpp CMakeLists.txt
+recursive-include ext/yaml-cpp *
+recursive-include ext/fmt *
+recursive-include ext/nanobind *
+recursive-include examples *.py *.trace
+prune ext/yaml-cpp/.git
+prune ext/fmt/.git
+prune ext/nanobind/.git
+global-exclude *.pyc *.pyo *.so *.dylib *.dll *.pyd
+global-exclude __pycache__ .DS_Store

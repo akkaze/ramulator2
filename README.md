@@ -150,7 +150,15 @@ cd ..
 
 ### 2.4 Installing the Python Package
 
-After building, install the Python package in editable mode so that `python -m ramulator` and `import ramulator` work from any directory:
+Install the published package from PyPI:
+
+```bash
+pip install ramulator
+```
+
+Prebuilt wheels are provided for supported Linux/Python combinations. On other systems, pip builds the source distribution and requires a C++20 compiler and CMake 3.14 or newer.
+
+For development, build the C++ extension first, then install the Python package in editable mode so that `python -m ramulator` and `import ramulator` work from any directory:
 
 ```bash
 pip install -e .

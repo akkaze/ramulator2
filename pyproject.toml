@@ -1,15 +1,41 @@
 [project]
 name = "ramulator"
 version = "2.1.0"
+description = "A modern, modular, and extensible cycle-level DRAM simulator"
+readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ramulator 2 contributors" }]
+keywords = ["DRAM", "memory", "simulator", "computer-architecture"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+]
 dependencies = ["pyyaml"]
 
+[project.urls]
+Homepage = "https://github.com/akkaze/ramulator2"
+Repository = "https://github.com/akkaze/ramulator2"
+Issues = "https://github.com/akkaze/ramulator2/issues"
+
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77", "wheel", "cmake>=3.14"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["python"]
+
+[tool.setuptools.package-data]
+ramulator = ["*.so", "*.dylib", "*.pyd", "*.dll"]
 
 [tool.ruff]
 line-length = 100
